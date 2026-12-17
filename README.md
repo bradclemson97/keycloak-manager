@@ -4,9 +4,8 @@ A Spring Boot microservice for managing users in a Keycloak IAM server. Provides
 
 ## Prerequisites
 
-- Java 17
-- Maven 3.6+
-- A running Keycloak instance (default: `http://localhost:9000`)
+- Java 17 or later (Maven is provided by the wrapper, `./mvnw`)
+- A running Keycloak 26 instance (default: `http://localhost:9000`). For local development, start it with `docker compose up -d` in `user-management-infra`, which also runs this service in Docker as `km`.
 
 ## Configuration
 
@@ -18,7 +17,7 @@ The service is configured via `application.yml`. All values can be overridden wi
 | `KEYCLOAK_ISSUER_URI`        | `http://localhost:9000/realms/system` | JWT issuer URI for incoming Bearer token validation |
 | `KEYCLOAK_REALM`             | `system`                              | Keycloak realm name                              |
 | `KEYCLOAK_MANAGER_CLIENT`    | `system-manager-service`              | Client ID used to authenticate with Keycloak Admin API |
-| `KEYCLOAK_MANAGER_SECRET`    | `pdjofnwondhwinskwe`                  | Client secret for the above client               |
+| `KEYCLOAK_MANAGER_SECRET`    | `gFdj5TMLFvvscCs5tVoFH6HrhjWrOAZE` (local development only) | Client secret for the above client. Must match the secret of the `system-manager-service` client in Keycloak. |
 | `USER_MANAGER_URL`           | `http://localhost:8080`               | Base URL of the downstream User Manager service  |
 
 The service runs on port **8210**.
@@ -35,10 +34,11 @@ The service itself authenticates to the Keycloak Admin REST API separately using
 
 Before this service can accept requests or create users, the Keycloak realm must be configured:
 
-1. **`system-manager-service` client** — confidential, service accounts only (no standard or direct-access flows), with the service account granted the `realm-management / manage-users` role. The client secret must match `KEYCLOAK_MANAGER_SECRET`.
-2. **`system-users` group** — all users created via `POST /v1/user` are automatically assigned to this group. The group must exist or user creation will fail with a Keycloak 500 error.
+1. **Unmanaged user attributes set to "Only administrators can write"** (Realm settings > General). This service stores `systemUserId`, `capabilities` and `systemRoles` as user attributes, and Keycloak 24+ silently drops undeclared attributes otherwise.
+2. **`system-manager-service` client**: confidential, service accounts only (no standard or direct-access flows). Its service account needs the `realm-management` roles `manage-users`, `manage-realm` and `manage-clients` (`manage-clients` is needed to create the protocol mappers on startup), plus the `kc-admin-api` client scope as a **Default** scope, without which Keycloak 26.8 answers Admin API calls with 401. The client secret must match `KEYCLOAK_MANAGER_SECRET`.
+3. **`system-users` group**: all users created via `POST /v1/user` are added to this group. The group must exist or user creation fails with a Keycloak 500 error.
 
-Full setup instructions including `kcadm.sh` one-liners are in the User Management Service README, sections 9.5 and 9.6.
+For local development, `user-management-infra/scripts/setup-local-keycloak.sh` configures all of this. Step-by-step instructions are in the User Management Service README, sections 9.1–9.3.
 
 ## Running the Service
 
@@ -58,8 +58,14 @@ Full setup instructions including `kcadm.sh` one-liners are in the User Manageme
 Or with environment overrides:
 
 ```bash
-KEYCLOAK_AUTH_URL=http://keycloak:9000 KEYCLOAK_REALM=myrealm mvn spring-boot:run
+KEYCLOAK_AUTH_URL=http://localhost:9000 KEYCLOAK_REALM=myrealm ./mvnw spring-boot:run
 ```
+
+When running from the IDE or `./mvnw`, stop the `km` container first (`docker stop km`): both use port 8210.
+
+Health check: `GET /actuator/health` (unauthenticated; used by the Docker Compose healthcheck).
+
+**Docker image:** `docker build -t keycloak-manager .` The runtime image is `eclipse-temurin:21-jre-alpine` (amd64 and arm64) and runs as a non-root user.
 
 ## Startup Behaviour
 
@@ -69,6 +75,8 @@ On startup, `RealmSetupService` runs a `@PostConstruct` hook that creates two `o
 |---|---|---|---|
 | `capabilities` | `capabilities` | `capabilities` | yes |
 | `systemRoles` | `systemRoles` | `systemRoles` | yes |
+
+If the realm or client isn't set up yet when the service starts, these calls fail (404 before the realm exists, 401 for a wrong secret or missing `kc-admin-api` scope, 403 without `manage-clients`), but the service still starts. Fix the Keycloak configuration, then restart the service (`docker restart km`).
 
 These mappers allow Keycloak to embed the user's assigned permissions directly into signed JWTs. The `access-control-manager` writes to these Keycloak user attributes whenever a user's role assignment changes (via `PUT /v1/user/{systemUserId}/permissions`), so consuming services can read permissions from the token without a per-request ACM call.
 
