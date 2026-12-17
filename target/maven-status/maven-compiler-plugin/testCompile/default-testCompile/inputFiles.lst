@@ -1,5 +1,5 @@
-/Users/bradley.clemson/IdeaProjects/keycloak-manager/src/test/java/com/example/keycloakmanager/controller/UserControllerImplTest.java
-/Users/bradley.clemson/IdeaProjects/keycloak-manager/src/test/java/com/example/keycloakmanager/model/WordsTest.java
-/Users/bradley.clemson/IdeaProjects/keycloak-manager/src/test/java/com/example/keycloakmanager/service/AdminServiceImplTest.java
-/Users/bradley.clemson/IdeaProjects/keycloak-manager/src/test/java/com/example/keycloakmanager/service/UsersServiceImplTest.java
-/Users/bradley.clemson/IdeaProjects/keycloak-manager/src/test/java/com/example/keycloakmanager/service/validation/password/UserPasswordValidationTest.java
+/work/src/test/java/com/example/keycloakmanager/controller/UserControllerImplTest.java
+/work/src/test/java/com/example/keycloakmanager/model/WordsTest.java
+/work/src/test/java/com/example/keycloakmanager/service/AdminServiceImplTest.java
+/work/src/test/java/com/example/keycloakmanager/service/UsersServiceImplTest.java
+/work/src/test/java/com/example/keycloakmanager/service/validation/password/UserPasswordValidationTest.java
