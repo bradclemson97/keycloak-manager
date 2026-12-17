@@ -5,7 +5,9 @@ RUN mvn dependency:go-offline -B -q
 COPY src ./src
 RUN mvn package -DskipTests -B -q
 
-FROM eclipse-temurin:17-jre-alpine
+# Java 21 runtime: the Java 17 bytecode runs unchanged, and unlike 17-jre-alpine this
+# image is published for both amd64 (EC2) and arm64 (Apple Silicon, Graviton)
+FROM eclipse-temurin:21-jre-alpine
 # Pick up Alpine security fixes published since the base image was built, and add an
 # unprivileged user to run the service (no shell login, no home directory contents)
 RUN apk upgrade --no-cache \
