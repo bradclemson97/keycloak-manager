@@ -6,9 +6,13 @@ COPY src ./src
 RUN mvn package -DskipTests -B -q
 
 FROM eclipse-temurin:17-jre-alpine
-# Pick up Alpine security fixes published since the base image was built
-RUN apk upgrade --no-cache
+# Pick up Alpine security fixes published since the base image was built, and add an
+# unprivileged user to run the service (no shell login, no home directory contents)
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 app \
+ && adduser -S -D -H -u 10001 -G app -s /sbin/nologin app
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+USER 10001:10001
 EXPOSE 8210
 ENTRYPOINT ["java", "-jar", "app.jar"]
